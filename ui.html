@@ -45,8 +45,12 @@ kbd{font:600 12.5px "Segoe UI",sans-serif;border:1px solid var(--line);border-bo
 main{display:flex;flex-direction:column;gap:12px;padding:14px clamp(12px,1.6vw,22px) 14px;min-height:0;overflow:hidden}
 #lead{margin:0;color:var(--mut);font-size:14.5px}
 #lead b{color:var(--ink);font-weight:600}
-.start{display:none;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:var(--warnbg);border:1px solid var(--warnline);font-size:14.5px}
+.start{display:none;flex-direction:column;gap:8px;padding:10px 14px;border-radius:12px;background:var(--warnbg);border:1px solid var(--warnline);font-size:14.5px}
 .start.show{display:flex}
+.fd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fdt{margin-right:auto;flex:1 1 260px}
+.fd+.fd{border-top:1px solid var(--warnline);padding-top:8px}
+.linkish{border:0;background:none;padding:0;min-height:30px;font-weight:600;color:var(--acc-text);text-decoration:underline;cursor:pointer}
+#allDevs .fd{border-top:1px solid var(--warnline);padding-top:8px;margin-top:6px}
 .notice{display:none;padding:10px 14px;border-radius:12px;background:var(--warnbg);border:1px solid var(--warnline);font-size:14.5px}
 .notice.show{display:block}.notice b{margin-right:4px}
 
@@ -60,6 +64,10 @@ main{display:flex;flex-direction:column;gap:12px;padding:14px clamp(12px,1.6vw,2
 .k:hover .cap{outline:1px solid #ffffff66}
 .k.sel .cap{outline:2px solid var(--acc);outline-offset:1px}
 .k.mapped .cap{box-shadow:inset 0 -3px 0 var(--acc)}
+.k.hit .cap{background:#1f9d55!important;color:#fff;animation:pop .25s ease-out}
+@keyframes pop{from{filter:brightness(1.8)}}
+.bar.warnbar{background:#8a4b00}
+input[type=color]{width:40px;height:36px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--bg);cursor:pointer}
 .k:disabled{cursor:not-allowed}.k:disabled .cap{opacity:.45}
 .lcd{position:absolute;left:calc(18.5/22.5*100%);top:0;width:calc(4/22.5*100%);height:calc(1/6.25*100%);padding:2px}
 .lcd div{width:100%;height:100%;border-radius:6px;background:#0a0b0c;border:1px solid #3a3d42;display:grid;place-items:center;color:#7d828a;font-size:clamp(6px,1cqi,12px)}
@@ -162,6 +170,36 @@ select{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6
 .prow .who{margin-right:auto}.prow .who b{display:block}.prow .who span{color:var(--mut);font-size:13.5px}
 .prow .btn{min-height:36px;padding:6px 12px}
 
+/* light motion: CSS only, transform and opacity, short, off with Reduce animations */
+.panel:not([hidden]){animation:enter .22s cubic-bezier(.2,.7,.2,1)}
+@keyframes enter{from{opacity:0;transform:translateY(6px)}}
+.btn,.mode,.seg button,.chips button,.sw,.acc,.theme,.tab,.sbtn{transition:transform .12s,background-color .15s,border-color .15s,box-shadow .15s,color .15s}
+.btn:active,.mode:active,.chips button:active,.seg button:active,.theme:active,.sbtn:active{transform:scale(.97)}
+.sw:hover,.acc:hover{transform:scale(1.08)}.sw:active,.acc:active{transform:scale(.94)}
+.mode[aria-pressed=true]{animation:pick .25s ease-out}
+@keyframes pick{40%{transform:scale(1.04)}}
+.tab[aria-selected=true] svg{animation:pick .3s ease-out}
+.kb.sweep .k .cap{animation:sweep .5s ease-out both;animation-delay:calc(var(--x) * 18ms)}
+@keyframes sweep{0%{filter:brightness(1)}35%{filter:brightness(1.9)}100%{filter:brightness(1)}}
+.pill[data-s=ok] i{animation:ring 1.2s ease-out 1}
+@keyframes ring{0%{box-shadow:0 0 0 0 #1f9d5599}100%{box-shadow:0 0 0 9px #1f9d5500}}
+.card{transition:box-shadow .2s}
+.drop:hover{border-color:var(--mut)}
+.find{animation:drop .16s ease-out}
+@keyframes drop{from{opacity:0;transform:translate(-50%,-8px)}}
+.prog i,.membar i{transition:width .35s cubic-bezier(.2,.7,.2,1)}
+/* find a setting */
+.findbtn{border:1px solid var(--line);background:var(--bg);margin-bottom:10px}
+.findbtn kbd{margin-left:auto;font-size:11.5px}
+.find{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(560px,calc(100% - 32px));background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px;z-index:31;box-shadow:0 20px 60px #0005}
+.find .txt{width:100%;font-size:17px;min-height:48px}
+#findList{list-style:none;margin:8px 0 0;padding:0;max-height:50vh;overflow:auto}
+#findList li{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:10px;cursor:pointer}
+#findList li span{color:var(--mut);font-size:13.5px;white-space:nowrap}
+#findList li[aria-selected=true],#findList li:hover{background:var(--panel);box-shadow:inset 3px 0 0 var(--acc-line)}
+#findList li.none{color:var(--mut);cursor:default;box-shadow:none;background:none}
+.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%,40%{outline:3px solid var(--acc-line);outline-offset:3px;border-radius:10px}100%{outline:3px solid transparent;outline-offset:3px}}
 /* drawers, toasts */
 .scrim{position:fixed;inset:0;background:#0006;z-index:20}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--bg);color:var(--ink);border-left:1px solid var(--line);z-index:21;overflow-y:auto;padding:18px 20px 26px;box-shadow:-12px 0 40px #0003;animation:slide .18s ease-out}
@@ -185,7 +223,8 @@ select{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6
 .keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:6px 0 0;font-size:14px}
 .keys dd{margin:0;color:var(--mut)}
 #log{font:12.5px/1.5 ui-monospace,Consolas,monospace;background:var(--panel);border-radius:10px;padding:10px;max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
-.toasts{position:fixed;left:calc(50% + var(--side)/2);bottom:18px;transform:translateX(-50%);display:grid;gap:8px;z-index:30;width:min(520px,calc(100% - var(--side) - 32px))}
+.hasbar .toasts{bottom:86px}
+.toasts{transition:bottom .2s;position:fixed;left:calc(50% + var(--side)/2);bottom:18px;transform:translateX(-50%);display:grid;gap:8px;z-index:30;width:min(520px,calc(100% - var(--side) - 32px))}
 .toast{display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 16px;box-shadow:0 8px 28px #0004;animation:rise .18s ease-out}
 .toast span{margin-right:auto}
 .toast button{border:0;background:transparent;color:inherit;font-weight:700;text-decoration:underline;min-height:38px;padding:0 10px}
@@ -195,7 +234,7 @@ select{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6
 [data-panel=light] .cols{--cols:minmax(0,2fr) minmax(0,1fr) minmax(0,.85fr)}
 [data-panel=paint] .cols{--cols:minmax(0,.9fr) minmax(0,1.5fr) minmax(0,.9fr)}
 [data-panel=remap]{grid-template-rows:minmax(0,1fr) auto}
-[data-panel=remap] .cols{--cols:minmax(0,1fr) minmax(0,1.15fr)}
+[data-panel=remap] .cols{--cols:minmax(0,1.2fr) minmax(0,1fr)}
 #edEmpty{display:grid;place-items:center;text-align:center;gap:10px;height:100%;min-height:120px;margin:0}
 #edEmpty svg{color:var(--acc-line)}
 [data-panel=screen] .cols{--cols:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr)}
@@ -232,6 +271,7 @@ select{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6
 <div class="app">
  <aside class="side" aria-label="Sections">
   <div class="brand"><svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="16" width="56" height="32" rx="7" fill="#1b1c1f"/><rect x="11" y="23" width="8" height="7" rx="2" fill="#ff5a36"/><rect x="22" y="23" width="8" height="7" rx="2" fill="#ffd60a"/><rect x="33" y="23" width="8" height="7" rx="2" fill="#34c759"/><rect x="44" y="23" width="9" height="7" rx="2" fill="#0a84ff"/><rect x="11" y="34" width="42" height="7" rx="2" fill="#e8e9eb"/></svg><span>F108 Studio</span></div>
+  <button class="sbtn findbtn" id="openFind" aria-haspopup="dialog" title="Find a setting (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="lbl">Search</span><kbd class="lbl">Ctrl K</kbd></button>
   <nav class="nav" role="tablist" aria-orientation="vertical">
    <button class="tab" role="tab" id="t-light" aria-selected="true" data-tab="light" title="Lighting effects (Ctrl+1)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="lbl">Lighting</span></button>
    <button class="tab" role="tab" id="t-paint" aria-selected="false" data-tab="paint" title="Paint keys (Ctrl+2)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 3.5l6 6-8.5 8.5-6-6z" fill="currentColor"/><path d="M5.5 13l5.5 5.5c-1 2.5-4 3.5-8 3 .5-4 1-7 2.5-8.5z" fill="currentColor" opacity=".55"/></svg><span class="lbl">Paint keys</span></button>
@@ -246,7 +286,7 @@ select{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6
  </aside>
 
  <main>
-  <div class="start show" id="start" role="status"><b>Keyboard not connected.</b><span>Plug it in with the USB cable (not wireless) and close the Aula app. F108 Studio connects by itself.</span></div>
+  <div class="start show" id="start" role="status"><div class="fd"><span class="fdt"><b>Looking for your keyboard…</b></span></div></div>
   <div class="notice" id="notice" role="alert"></div>
   <p id="lead"></p>
   <div class="kbwrap" id="kbwrap"><div class="deck"><div class="kb" id="kb"><div class="lcd"><div>Screen · knob</div></div></div></div></div>
@@ -282,10 +322,13 @@ select{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6
 
   <section class="panel" id="p-remap" data-panel="remap" hidden>
    <div class="cols">
-    <div class="stack">
-     <div class="card"><h2>Layer</h2><p class="sub">"With Fn held" changes what a key does while you hold Fn.</p>
-      <div class="row"><div class="seg" id="layer"><button aria-pressed="true" data-l="normal">Normal</button><button aria-pressed="false" data-l="fn">With Fn held</button></div><button class="btn" id="resetLayer">Reset every key on this layer</button></div></div>
-     <div class="card"><h2>Popular changes</h2><p class="sub">One click adds it. Then press Send to keyboard.</p><div class="chips" id="rPresets"></div></div>
+    <div class="card">
+     <div class="row" style="justify-content:space-between"><h2 style="margin:0">Layer</h2><div class="seg" id="layer"><button aria-pressed="true" data-l="normal">Normal</button><button aria-pressed="false" data-l="fn">With Fn held</button></div></div>
+     <p class="sub" style="margin:6px 0 14px">"With Fn held" changes what a key does while you hold Fn.</p>
+     <h2>Popular changes</h2><p class="sub">One click adds it. Then press Send to keyboard.</p><div class="chips" id="rPresets"></div>
+     <div class="row" style="margin-top:14px"><button class="btn" id="swapBtn">Swap two keys</button><button class="btn" id="testBtn">Test my keys</button><button class="btn" id="resetLayer">Reset this layer</button></div>
+     <p class="muted" id="swapHint" hidden style="margin:8px 0 0;font-weight:600;color:var(--acc-text)"></p>
+     <div id="testBox" hidden style="margin-top:10px"><p style="margin:0;font-weight:600" id="testMsg"></p><p class="muted" id="testCount" style="margin:2px 0 0"></p><p class="muted" style="margin:4px 0 0">Keys you press light up green. It shows what each key really types, remaps included.</p></div>
     </div>
     <div class="card" id="editor"><p class="muted" id="edEmpty"><span><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><br><b style="color:var(--ink)">Click a key on the keyboard above</b><br>then choose what it should do. Changed keys get a coloured line.</span></p>
      <div id="edBody" hidden>
@@ -313,7 +356,12 @@ select{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6
      <label class="drop" id="drop"><input type="file" id="file" accept="image/*" hidden><b>Drop a picture or GIF here</b><br><span class="muted">or click to choose one</span></label>
      <label class="f">Fit</label><div class="seg" id="fit"><button data-f="fill" aria-pressed="true">Fill the screen</button><button data-f="fit" aria-pressed="false">Show whole picture</button></div>
      <div id="tooLong" hidden><label class="f">Too many frames</label><div class="seg" id="gifFit"><button data-g="whole" aria-pressed="true">Keep the whole animation</button><button data-g="first" aria-pressed="false">Keep the first 141</button></div></div>
-     <p class="muted" id="imgInfo" style="margin:12px 0 0">No picture chosen yet.</p></div>
+     <p class="muted" id="imgInfo" style="margin:12px 0 0">No picture chosen yet.</p>
+     <details class="exact"><summary>Or make a picture from text</summary>
+      <textarea class="txt" id="tpText" rows="2" maxlength="60" placeholder="Your text, up to 3 lines" aria-label="Text for the screen" style="width:100%;margin-top:6px;resize:vertical"></textarea>
+      <div class="row" style="margin-top:8px"><label class="row muted">Text <input type="color" id="tpInk" value="#ffffff" aria-label="Text colour"></label><label class="row muted">Background <input type="color" id="tpBg" value="#1b1c1f" aria-label="Background colour"></label>
+       <div class="seg" id="tpSize" data-v="m"><button data-v="s" aria-pressed="false">Small</button><button data-v="m" aria-pressed="true">Medium</button><button data-v="l" aria-pressed="false">Large</button></div></div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="tpMake">Use this text</button></div></details></div>
     <div class="stack">
      <div class="card"><h2>Send it</h2>
       <div class="warn"><b>Read this first.</b> The screen holds 141 frames. Sending more once broke another owner's menu screens for good, so this app never sends more.</div>
@@ -324,7 +372,8 @@ select{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6
       <div class="row" style="justify-content:space-between"><span style="font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em" id="clockNow" aria-label="Time on this PC"></span><button class="btn pri" id="clock">Sync time now</button></div>
       <p class="muted" id="clockLast" style="margin:6px 0 0"></p>
       <label class="chk" style="margin-top:10px"><input type="checkbox" id="autoClock"><span>Set it whenever the keyboard connects</span></label>
-      <label class="chk" style="margin-top:8px"><input type="checkbox" id="hourly"><span>Keep it right every hour while the app is open</span></label></div>
+      <label class="chk" style="margin-top:8px"><input type="checkbox" id="hourly"><span>Keep it right every hour while the app is open</span></label>
+      <label class="chk" style="margin-top:8px"><input type="checkbox" id="signin"><span>Set it each time I sign in to Windows, even with the app closed</span></label></div>
     </div>
    </div>
   </section>
@@ -381,11 +430,23 @@ select{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6
   <li>Screen pictures are capped at 141 frames, and the app won't close halfway through sending one.</li>
   <li>Only this window can talk to the app. Websites and other programs are locked out.</li>
  </ul>
+ <h3>Which keyboards work?</h3>
+ <ul style="padding-left:18px;margin:6px 0" class="sub">
+  <li><b>AULA F108 Pro on its USB cable:</b> everything in this app.</li>
+  <li><b>Aula keyboards with VIA firmware:</b> detected, with a button to open the free VIA tool.</li>
+  <li><b>Other Aula keyboards:</b> detected but never changed. Copy the device report and ask for support so the model can be added safely, after testing on a real keyboard.</li>
+ </ul>
  <h3>Keyboard shortcuts</h3>
- <dl class="keys"><dt><kbd>Ctrl</kbd> + <kbd>1</kbd>–<kbd>5</kbd></dt><dd>Switch sections</dd><dt><kbd>Ctrl</kbd> + <kbd>Z</kbd></dt><dd>Undo the last lighting or paint change</dd><dt><kbd>Ctrl</kbd> + <kbd>,</kbd></dt><dd>Appearance</dd><dt><kbd>Alt</kbd> + click</dt><dd>Pick up a key's colour (Paint keys)</dd><dt><kbd>Esc</kbd></dt><dd>Close a panel, or stop editing a key</dd></dl>
+ <dl class="keys"><dt><kbd>Ctrl</kbd> + <kbd>K</kbd></dt><dd>Find a setting by name</dd><dt><kbd>Ctrl</kbd> + <kbd>1</kbd>–<kbd>5</kbd></dt><dd>Switch sections</dd><dt><kbd>Ctrl</kbd> + <kbd>Z</kbd></dt><dd>Undo the last lighting or paint change</dd><dt><kbd>Ctrl</kbd> + <kbd>,</kbd></dt><dd>Appearance</dd><dt><kbd>Alt</kbd> + click</dt><dd>Pick up a key's colour (Paint keys)</dd><dt><kbd>Esc</kbd></dt><dd>Close a panel, or stop editing a key</dd></dl>
  <h3>Activity</h3><p class="sub">What the app sent to the keyboard, newest first.</p><div id="log"></div>
- <h3>About</h3><p class="sub">F108 Studio remembers your settings on this PC, because the keyboard can't report them back. Built on the open protocol notes from the f108-pro project by Parsia.</p>
+ <h3>About</h3><p class="sub">Version 1.1.0, by czy. F108 Studio remembers your settings on this PC, because the keyboard can't report them back. Built on the open protocol notes from the f108-pro project by Parsia.</p>
 </aside>
+<div class="scrim" id="scrim3" hidden></div>
+<div class="find" id="find" role="dialog" aria-modal="true" aria-label="Find a setting" hidden>
+ <input id="findIn" class="txt" role="combobox" aria-expanded="true" aria-controls="findList" aria-autocomplete="list" placeholder="Find a setting, for example clock, swap, brightness" autocomplete="off" spellcheck="false">
+ <ul id="findList" role="listbox"></ul>
+ <p class="muted" style="margin:8px 4px 0">Use <kbd>↑</kbd> <kbd>↓</kbd> and <kbd>Enter</kbd>, or click. <kbd>Esc</kbd> closes.</p>
+</div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
 <script>
@@ -462,7 +523,8 @@ async function api(path,body,raw){
  return j;
 }
 const hex2rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-const sendLighting=L=>{const[r,g,b]=hex2rgb(L.color);return api('/api/lighting',{Mode:L.mode,R:r,G:g,B:b,Colorful:!!(L.rainbow||RAINBOW_ONLY.has(L.mode)),Br:L.br,Sp:L.sp,Dir:DIRS[L.mode]?L.dir:0})};
+let wl=false;
+const sendLighting=L=>{const[r,g,b]=hex2rgb(L.color);return api(!cfg&&wl?'/api/wireless/lighting':'/api/lighting',{Mode:L.mode,R:r,G:g,B:b,Colorful:!!(L.rainbow||RAINBOW_ONLY.has(L.mode)),Br:L.br,Sp:L.sp,Dir:DIRS[L.mode]?L.dir:0})};
 const sendPaint=(map,br)=>api('/api/perkey',{Keys:Object.entries(map).map(([i,c])=>[+i,...hex2rgb(c)]),Br:br});
 function slot(t){
  if(t.t==='key')return MODBIT[t.h]?[2,MODBIT[t.h],0,0]:[2,0,t.h,0];
@@ -485,8 +547,11 @@ async function sendImage(buf,onProg){
 
 /* one job at a time; a newer job of the same kind replaces a waiting one */
 const jobs=new Map();let running=false;
+const offline=new Map();let fails=0;
 function run(kind,label,fn){
- if(!cfg){status('off','Plug in the keyboard to send');return}
+ const radio=!cfg&&wl&&S.wirelessOK&&kind==='light';
+ if(!cfg&&wl&&!radio&&kind!=='clock')toast(S.wirelessOK?'Over wireless only lighting effects can change. Plug in the USB cable for this.':'Plug in the USB cable, or turn on wireless lighting, to send this.',null,null,'twl');
+ if(!cfg&&!radio){if(kind!=='clock'&&kind!=='image')offline.set(kind,{label,fn});status('off','Saved here · plug in to send');return}
  jobs.delete(kind);jobs.set(kind,{label,fn});pump();
 }
 async function pump(){
@@ -500,18 +565,54 @@ async function pump(){
 /* the app finds the keyboard by itself; this just keeps the status fresh */
 async function poll(){
  try{
-  const s=await api('/api/status');
-  if(s.connected&&!cfg){cfg=true;screenOk=s.screen;$('#start').classList.remove('show');status('ok','Connected');log('keyboard connected'+(s.screen?' (screen link ready)':''));if(S.autoClock)run('clock','clock set',sendClock)}
+  const s=await api('/api/status');wl=!!s.wireless;renderFound(s.found||[]);
+  if(!s.connected&&!cfg)status(wl?'ok':'off',wl?(S.wirelessOK?'Wireless: lighting only':'Wireless receiver found'):'Keyboard not connected');
+  if(fails>=2){notice();log('reconnected to the app engine')}fails=0;
+  if(s.connected&&!cfg){cfg=true;document.getElementById('twl')?.remove();screenOk=s.screen;$('#start').classList.remove('show');status('ok','Connected');log('keyboard connected'+(s.screen?' (screen link ready)':''));if(S.autoClock)run('clock','clock set',sendClock);
+   if(offline.size){const pend=[...offline];offline.clear();toast('Keyboard connected. Send the changes you made while it was unplugged?','Send now',()=>pend.forEach(([k,j])=>run(k,j.label,j.fn)))}}
   else if(!s.connected&&cfg){cfg=false;jobs.clear();$('#start').classList.add('show');status('off','Keyboard not connected');log('keyboard unplugged')}
   else if(s.connected)screenOk=s.screen;
- }catch(e){status('err','App engine stopped');notice('F108 Studio stopped running. ','Close this window and open F108 Studio again.')}
+ }catch(e){fails++;if(fails>=2){status('busy','Reconnecting…');notice('Reconnecting to F108 Studio… ','Your settings are safe. This fixes itself in a moment.')}}
 }
+
+/* ---------- which keyboards are plugged in (read-only) ---------- */
+const FMSG={cable:"Over wireless, F108 Studio can change lighting effects only, and this is experimental. Plug in the USB cable for everything else.",via:'This keyboard supports VIA, a free tool for remapping keys and lighting.',none:"F108 Studio doesn't support this model yet, so it won't send it anything."};
+let foundSig='',rows=[],allRows=[],wlAsk=false;
+function renderFound(list){
+ const sig=JSON.stringify([list,S.wirelessOK,wlAsk,wl]);if(sig===foundSig)return;foundSig=sig;
+ rows=list.filter(f=>f.support!=='full');
+ const row=(f,i,p)=>`<div class="fd"><span class="fdt"><b>${esc(f.name)}</b> <span class="muted">${esc(f.id)}</span><br>${FMSG[f.support]||''}</span>`+
+  (f.support==='via'?'<button class="btn pri" data-open="via">Open VIA</button>':'')+
+  (f.support==='cable'&&p===''&&wl?(S.wirelessOK?'<button class="btn" data-wl="off">Turn off wireless lighting</button>':'<button class="btn pri" data-wl="ask">Try wireless lighting</button>'):'')+
+  (f.support!=='cable'?`<button class="btn" data-${p}copy="${i}">Copy device report</button>`:'')+
+  (f.support==='none'?`<button class="btn" data-${p}ask="${i}">Ask for support</button>`:'')+'</div>';
+ $('#start').innerHTML=(rows.length?rows.map((f,i)=>row(f,i,'')).join(''):'<div class="fd"><span class="fdt"><b>No Aula keyboard found.</b> Plug your F108 Pro in with the USB cable and close the Aula app. F108 Studio connects by itself.</span></div>')+
+  (wlAsk?'<div class="fd"><span class="fdt"><b>Turn on experimental wireless lighting?</b><br>Only lighting effects are sent, with the same checks as the cable. This command comes from the Aula app\'s code and hasn\'t been tested on a real keyboard yet. If the effect looks wrong, use the Fn key lighting shortcuts, or plug in the cable and use Reset keyboard to defaults.</span><button class="btn pri" data-wl="on">Turn it on</button><button class="btn" data-wl="cancel">Cancel</button></div>':'')+
+  '<div class="fd"><button class="linkish" id="showAll" aria-expanded="false">Don\'t see your keyboard?</button></div><div id="allDevs" hidden></div>';
+ $('#start').rowHTML=row;
+}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){return false}}
+async function copyReport(f){if(await copyText(f.report))toast('Device report copied');else{$('#allDevs').hidden=false;$('#allDevs').innerHTML='<p class="muted">Copy this report:</p><textarea class="txt" readonly rows="7" style="width:100%;font:12.5px ui-monospace,Consolas,monospace"></textarea>';$('#allDevs textarea').value=f.report;$('#allDevs textarea').select()}}
+async function askSupport(f){const ok=await copyText(f.report);try{await api('/api/open',{Target:'issues'})}catch(e){}
+ toast(ok?'Report copied. Paste it into the GitHub page that just opened.':'Paste your device report into the GitHub page that just opened.')}
+$('#start').addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.wl){if(d.wl==='ask')wlAsk=true;else{wlAsk=false;S.wirelessOK=d.wl==='on';save();if(d.wl==='on')toast('Wireless lighting is on. Pick an effect to try it.');else toast('Wireless lighting turned off')}foundSig='';poll();return}
+ if(d.open){try{await api('/api/open',{Target:d.open});toast('Opening VIA in your browser')}catch(err){toast("Couldn't open your browser")}}
+ else if(d.copy)copyReport(rows[+d.copy]);else if(d.ask)askSupport(rows[+d.ask]);
+ else if(d.acopy)copyReport(allRows[+d.acopy]);else if(d.aask)askSupport(allRows[+d.aask]);
+ else if(b.id==='showAll'){const box=$('#allDevs');if(!box.hidden){box.hidden=true;b.setAttribute('aria-expanded','false');return}
+  try{const r=await api('/api/devices');allRows=[...r.aula.filter(f=>f.support!=='full'),...r.others];
+   box.innerHTML='<p class="muted" style="margin:4px 0">Keyboards plugged in right now. If one of them is your Aula keyboard, copy its report and ask for support, so it can be added safely.</p>'+(allRows.length?allRows.map((f,i)=>$('#start').rowHTML({...f,support:f.support==='via'?'via':'none'},i,'a')).join(''):'<p class="muted">No other keyboards found.</p>');
+   box.hidden=false;b.setAttribute('aria-expanded','true')}catch(err){toast("Couldn't list keyboards")}}
+});
+
 poll();setInterval(poll,1500);
 addEventListener('pagehide',()=>navigator.sendBeacon('/api/bye?t='+encodeURIComponent(TOKEN)));
 
 /* ---------- keyboard picture ---------- */
 const kb=$('#kb');
-kb.insertAdjacentHTML('beforeend',K.map(k=>`<button class="k" data-i="${k.i}" ${k.i===96?'data-fn':''} style="left:${k.x/22.5*100}%;top:${k.y/6.25*100}%;width:${k.w/22.5*100}%;height:${(k.ht+(k.ht>1?0:0))/6.25*100}%" aria-label="${esc(k.n)}" title="${esc(k.n)}"><span class="cap">${esc(k.l)}<em></em></span></button>`).join(''));
+kb.insertAdjacentHTML('beforeend',K.map(k=>`<button class="k" data-i="${k.i}" ${k.i===96?'data-fn':''} style="--x:${k.x};left:${k.x/22.5*100}%;top:${k.y/6.25*100}%;width:${k.w/22.5*100}%;height:${(k.ht+(k.ht>1?0:0))/6.25*100}%" aria-label="${esc(k.n)}" title="${esc(k.n)}"><span class="cap">${esc(k.l)}<em></em></span></button>`).join(''));
 const keyEl=i=>kb.querySelector(`.k[data-i="${i}"]`);
 let tab=S.tab;
 function paintKeys(){
@@ -531,6 +632,8 @@ function hue(f){const h=f*330,s=.9,l=.55,a=s*Math.min(l,1-l),fn=n=>{const k=(n+h
 /* ---------- tabs ---------- */
 const LEADS={light:'Pick an effect, a colour and a brightness. <b>Your keyboard changes as you click.</b>',paint:'Click a key to colour it, or drag across several. <b>Your keyboard updates as you paint.</b>',remap:'Click any key, then choose what it should do. <b>Nothing changes on the keyboard until you press Send.</b>',screen:'Put your own picture on the little screen, and keep its clock right.',profiles:'Save the way your keyboard looks and works, and switch between setups in one click.'};
 function showTab(t){
+ document.body.classList.toggle('hasbar',t==='remap'&&dirtyCount(layer)>0);
+ if(t!=='remap'){if(testOn)testStop();if(swapOn)swapStop()}
  tab=t;S.tab=t;save();
  $$('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
  $$('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==t);
@@ -544,7 +647,8 @@ modesEl.innerHTML=MODES.map(([id,n,h])=>`<button class="mode" data-m="${id}" ari
 const swRow=(el,cur,rainbow)=>{el.innerHTML=(rainbow?'<button class="sw rb" data-c="rainbow" aria-label="Rainbow" title="Rainbow"></button>':'')+SWATCHES.map(c=>`<button class="sw" data-c="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('')};
 swRow($('#lightSw'),S.light.color,true);swRow($('#paintSw'),S.brush,false);
 let colT;
-function sendLight(quiet){S.active='effect';save();paintKeys();applyLook();run('light','lighting: '+MODES[S.light.mode][1],()=>sendLighting({...S.light}));if(!quiet)toast('Lighting: '+MODES[S.light.mode][1]+(S.light.mode?', brightness '+S.light.br:''),'Undo',undoLight,'tlight')}
+function sweep(){if(S.look.motion)return;kb.classList.remove('sweep');void kb.offsetWidth;kb.classList.add('sweep');clearTimeout(sweep.t);sweep.t=setTimeout(()=>kb.classList.remove('sweep'),1000)}
+function sendLight(quiet){if(!quiet)sweep();S.active='effect';save();paintKeys();applyLook();run('light','lighting: '+MODES[S.light.mode][1],()=>sendLighting({...S.light}));if(!quiet)toast('Lighting: '+MODES[S.light.mode][1]+(S.light.mode?', brightness '+S.light.br:''),'Undo',undoLight,'tlight')}
 function syncLight(){
  const L=S.light;lightPk.show(L.color);descMode(L.mode);
  $$('.mode').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===L.mode));
@@ -579,6 +683,8 @@ $('#tool').onclick=e=>{const b=e.target.closest('button');if(b){tool=b.dataset.t
 function dab(el){if(!el||el.disabled)return;const i=el.dataset.i,before=S.paint[i];if(tool==='erase')delete S.paint[i];else S.paint[i]=S.brush;if(before!==S.paint[i]){changed=true;paintKeys()}}
 kb.addEventListener('pointerdown',e=>{const el=e.target.closest('.k');if(!el)return;
  if(tab==='paint'){e.preventDefault();if(tool==='pick'||e.altKey){pick(el);return}snap();painting=true;changed=false;dab(el)}
+ else if(tab==='remap'&&swapOn)swapClick(+el.dataset.i);
+ else if(tab==='remap'&&testOn)return;
  else if(tab==='remap'&&!el.disabled)pickKey(+el.dataset.i);
 });
 kb.addEventListener('pointermove',e=>{if(!painting)return;dab(document.elementFromPoint(e.clientX,e.clientY)?.closest('.k'))});
@@ -591,7 +697,7 @@ const PRESETS=[['Gaming (WASD)',()=>{const m={};K.forEach(k=>m[k.i]='#0a1a4d');[
  ['Ocean',()=>Object.fromEntries(K.map(k=>[k.i,['#00e5ff','#00c7be','#0a84ff','#2f5bff','#3a2fd6','#1d1a8a'][Math.min(5,Math.round(k.y))]]))],
  ['Sunset',()=>Object.fromEntries(K.map(k=>[k.i,['#ffd60a','#ffb000','#ff8a00','#ff5a36','#ff2d55','#c2185b'][Math.min(5,Math.round(k.y))]]))]];
 $('#presets').innerHTML=PRESETS.map((p,i)=>`<button data-p="${i}">${p[0]}</button>`).join('');
-$('#presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;snap();S.paint=PRESETS[+b.dataset.p][1]();paintKeys();syncPaint();sendPaintNow();toast('Painted: '+PRESETS[+b.dataset.p][0],'Undo',undoPaint)};
+$('#presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;snap();S.paint=PRESETS[+b.dataset.p][1]();paintKeys();syncPaint();sendPaintNow();toast('Painted: '+PRESETS[+b.dataset.p][0],'Undo',undoPaint);sweep()};
 $('#kbr').oninput=e=>{S.paintBr=+e.target.value;syncPaint();sendPaintNow()};
 
 /* ---------- remap tab ---------- */
@@ -618,7 +724,10 @@ function describe(t){
  return'';
 }
 const dirtyCount=l=>{const a=S.remap[l],b=S.sent[l]||{};const ks=new Set([...Object.keys(a),...Object.keys(b)]);let n=0;ks.forEach(k=>{if(JSON.stringify(a[k])!==JSON.stringify(b[k]))n++});return n};
-function syncBar(){const n=dirtyCount(layer);$('#bar').classList.toggle('show',n>0);$('#barTxt').textContent=n+(n===1?' key changed':' keys changed')+' · not on the keyboard yet'}
+function syncBar(){const n=dirtyCount(layer);$('#bar').classList.toggle('show',n>0);const lost=layer==='normal'?lostKeys():[];
+ $('#barTxt').textContent=n+(n===1?' key changed':' keys changed')+' · not on the keyboard yet'+(lost.length?` · Heads up: ${lost.slice(0,4).join(', ')}${lost.length>4?' and '+(lost.length-4)+' more':''} can't be typed after this`:'');
+ $('#bar').classList.toggle('warnbar',lost.length>0);document.body.classList.toggle('hasbar',n>0);$('#sendMap').textContent='Send to keyboard';sendArmed=false}
+let sendArmed=false;
 function syncEditor(){
  $('#edEmpty').hidden=selKey!==null;$('#edBody').hidden=selKey===null;
  $$('#layer button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===layer));
@@ -649,17 +758,19 @@ addEventListener('keydown',e=>{
  if(tab!=='remap'||selKey===null||(kind!=='key'&&kind!=='combo'))return;
  if(!$('#look').hidden||e.code==='Escape')return;
  if(e.target.tagName==='SELECT'||e.target.tagName==='INPUT')return;
- const k=byCode.get(e.code);if(!k)return;e.preventDefault();
+ const k=byCode.get(e.code);if(!k)return;
+ if(kind==='key'&&(e.ctrlKey||e.altKey||e.metaKey)&&!MODBIT[k.h])return; // a shortcut like Ctrl+4, not a key to record
+ e.preventDefault();
  if(kind==='key')setT({t:'key',h:k.h});
  else{if(MODBIT[k.h])return;const m=(e.ctrlKey?1:0)|(e.shiftKey?2:0)|(e.altKey?4:0)|(e.metaKey?8:0);setT({t:'combo',m,h:k.h})}
 });
-$('#sendMap').onclick=()=>{const l=layer,table=JSON.parse(JSON.stringify(S.remap[l]));if(!cfg){status('off','Plug in the keyboard first');return}
+$('#sendMap').onclick=()=>{if(layer==='normal'&&lostKeys().length&&!sendArmed){sendArmed=true;$('#sendMap').textContent='Send anyway';setTimeout(()=>{if(sendArmed){sendArmed=false;$('#sendMap').textContent='Send to keyboard'}},5000);return}sendArmed=false;const l=layer,table=JSON.parse(JSON.stringify(S.remap[l]));if(!cfg){status('off','Plug in the keyboard first');return}
  run('remap-'+l,'keys ('+l+' layer)',async()=>{await sendRemap(l,table);S.sent[l]=table;save();syncBar()})};
 $('#discard').onclick=()=>{S.remap[layer]=JSON.parse(JSON.stringify(S.sent[layer]||{}));save();paintKeys();syncEditor()};
 let resetArmed=false;
 $('#resetLayer').onclick=e=>{
- if(!resetArmed){resetArmed=true;e.target.textContent='Click again to reset every key';setTimeout(()=>{resetArmed=false;e.target.textContent='Reset every key on this layer'},4000);return}
- resetArmed=false;e.target.textContent='Reset every key on this layer';const l=layer;S.remap[l]={};save();paintKeys();syncEditor();
+ if(!resetArmed){resetArmed=true;e.target.textContent='Click again to reset';setTimeout(()=>{resetArmed=false;e.target.textContent='Reset this layer'},4000);return}
+ resetArmed=false;e.target.textContent='Reset this layer';const l=layer;S.remap[l]={};save();paintKeys();syncEditor();
  run('remap-'+l,'reset keys ('+l+' layer)',async()=>{await sendRemap(l,{});S.sent[l]={};save();syncBar()});
 };
 
@@ -700,13 +811,14 @@ async function load(file){
  clearTimeout(animT);all.forEach(f=>f.bmp.close&&f.bmp.close());all=[];frames=[];totalFrames=0;$('#imgInfo').textContent='Reading picture…';
  try{
   if('ImageDecoder' in window&&/gif|webp|png/.test(file.type)&&await ImageDecoder.isTypeSupported(file.type)){
-   const dec=new ImageDecoder({data:await file.arrayBuffer(),type:file.type});await dec.tracks.ready;
-   totalFrames=dec.tracks.selectedTrack.frameCount||1;
-   const lim=Math.min(totalFrames,MAX_DECODE);
-   for(let i=0;i<lim;i++){const{image}=await dec.decode({frameIndex:i});all.push({bmp:await createImageBitmap(image),ms:(image.duration||100000)/1000});image.close();if(i%10===9)$('#imgInfo').textContent=`Reading frame ${i+1} of ${totalFrames}…`}
-   dec.close();
+   const dec=new ImageDecoder({data:await file.arrayBuffer(),type:file.type});
+   try{await dec.tracks.ready;
+    totalFrames=dec.tracks.selectedTrack.frameCount||1;
+    const lim=Math.min(totalFrames,MAX_DECODE);
+    for(let i=0;i<lim;i++){const{image}=await dec.decode({frameIndex:i});try{all.push({bmp:await createImageBitmap(image),ms:(image.duration||100000)/1000})}finally{image.close()}if(i%10===9)$('#imgInfo').textContent=`Reading frame ${i+1} of ${totalFrames}…`}
+   }finally{dec.close()}
   }else{all.push({bmp:await createImageBitmap(file),ms:100});totalFrames=1}
- }catch(e){all=[];frames=[];totalFrames=0;info();$('#imgInfo').textContent="That file couldn't be read as a picture.";log('image: '+e.message);syncImg();syncPlayer();idle();return}
+ }catch(e){all.forEach(f=>f.bmp.close&&f.bmp.close());all=[];frames=[];totalFrames=0;info();$('#imgInfo').textContent="That file couldn't be read as a picture.";log('image: '+e.message);syncImg();syncPlayer();idle();return}
  playing=true;rebuild();
 }
 $('#plPlay').onclick=()=>{playing=!playing;syncPlayer();play(cur)};
@@ -803,7 +915,7 @@ function toast(msg,act,fn,id){
  t.textContent='';const sp=document.createElement('span');sp.textContent=msg;t.append(sp);
  if(act){const b=document.createElement('button');b.textContent=act;b.onclick=()=>{clearTimeout(t._h);t.remove();fn()};t.append(b)}
  clearTimeout(t._h);t._h=setTimeout(()=>t.remove(),act?6500:2600);
- while($('#toasts').children.length>3)$('#toasts').firstElementChild.remove();
+ while($('#toasts').children.length>2)$('#toasts').firstElementChild.remove();
 }
 
 /* ---------- undo for lighting ---------- */
@@ -819,7 +931,7 @@ function renderRecent(){const r=S.recent||[];$('#recentRow').hidden=!r.length;$(
 $('#recent').onclick=e=>{const b=e.target.closest('.sw');if(!b)return;S.brush=b.dataset.c;tool='brush';syncPaint();renderRecent();save()};
 
 /* ---------- popular key changes ---------- */
-const RP=[['Caps Lock works as Ctrl',55,{t:'key',h:0xE0}],['Caps Lock works as Esc',55,{t:'key',h:0x29}],['Menu key plays and pauses music',97,{t:'media',code:0xCD}],['Pause key mutes sound',115,{t:'media',code:0xE2}],['Scroll Lock does Ctrl+C (copy)',113,{t:'combo',m:1,h:0x06}],['Pause key does Ctrl+V (paste)',115,{t:'combo',m:1,h:0x19}]];
+const RP=[['Caps Lock → Ctrl',55,{t:'key',h:0xE0}],['Caps Lock → Esc',55,{t:'key',h:0x29}],['Menu → Play/pause',97,{t:'media',code:0xCD}],['Pause → Mute',115,{t:'media',code:0xE2}],['Scroll Lock → Copy',113,{t:'combo',m:1,h:0x06}],['Pause → Paste',115,{t:'combo',m:1,h:0x19}]];
 $('#rPresets').innerHTML=RP.map((r,i)=>`<button data-r="${i}">${r[0]}</button>`).join('');
 $('#rPresets').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[n,i,t]=RP[+b.dataset.r];
  if(layer!=='normal'){layer='normal'}const before=S.remap.normal[i];S.remap.normal[i]={...t};save();selKey=i;kind=t.t;paintKeys();syncEditor();
@@ -890,10 +1002,10 @@ setInterval(()=>{if(S.hourly&&cfg)run('clock','clock set (hourly)',sendClock)},3
 /* ---------- keyboard shortcuts ---------- */
 const TABS=['light','paint','remap','screen','profiles'];
 addEventListener('keydown',e=>{
- if(e.key==='Escape'){if(helpOpen())return;if(lookOpen()){e.preventDefault();closeLook()}else if(tab==='remap'&&selKey!==null){selKey=null;paintKeys();syncEditor()}return}
+ if(e.key==='Escape'){if(!$('#find').hidden)return;if(helpOpen())return;if(lookOpen()){e.preventDefault();closeLook()}else if(tab==='remap'&&selKey!==null){selKey=null;paintKeys();syncEditor()}return}
  if(lookOpen()&&e.key==='Tab'){const f=[...$('#look').querySelectorAll('button,input')].filter(x=>!x.disabled&&x.offsetParent);const a=f[0],z=f[f.length-1];
   if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}return}
- const capturing=tab==='remap'&&selKey!==null&&(kind==='key'||kind==='combo');
+ const capturing=tab==='remap'&&(testOn||(selKey!==null&&kind==='combo'));
  if(capturing||!e.ctrlKey||e.altKey)return;
  const typing=/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName);
  if(e.key>='1'&&e.key<='5'){e.preventDefault();if(lookOpen())closeLook();showTab(TABS[+e.key-1])}
@@ -995,6 +1107,121 @@ addEventListener('keydown',e=>{
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{if(!e.target.closest('#drop'))e.preventDefault()});
 addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault()});
+
+
+/* ---------- swap two keys, key tester ---------- */
+let swapA=null,swapOn=false,testOn=false,tested=new Set();
+function swapStart(){if(testOn)testStop();swapOn=true;swapA=null;selKey=null;layer='normal';paintKeys();syncEditor();$('#swapHint').hidden=false;$('#swapHint').textContent='Click the first key to swap.'}
+function swapStop(){swapOn=false;swapA=null;$('#swapHint').hidden=true;paintKeys()}
+function swapClick(i){
+ if(i===96)return;
+ if(swapA===null){swapA=i;keyEl(i).classList.add('sel');$('#swapHint').textContent=`Now click the key to swap with ${byIdx.get(i).n}.`;return}
+ if(i===swapA)return;
+ const a=byIdx.get(swapA),b=byIdx.get(i),before={A:S.remap.normal[a.i],B:S.remap.normal[b.i]};
+ S.remap.normal[a.i]={t:'key',h:b.h};S.remap.normal[b.i]={t:'key',h:a.h};save();swapStop();syncEditor();
+ toast(`${a.n} and ${b.n} swapped · press Send to keyboard`,'Undo',()=>{for(const[k,v]of[[a.i,before.A],[b.i,before.B]]){if(v)S.remap.normal[k]=v;else delete S.remap.normal[k]}save();paintKeys();syncEditor()});
+}
+function testStart(){if(swapOn)swapStop();testOn=true;tested=new Set();selKey=null;paintKeys();syncEditor();$('#testBox').hidden=false;$('#testBtn').textContent='Stop testing';testShow('Press any key on your keyboard.')}
+function testStop(){testOn=false;$('#testBox').hidden=true;$('#testBtn').textContent='Test my keys';kb.querySelectorAll('.k.hit').forEach(k=>k.classList.remove('hit'))}
+function testShow(m){$('#testMsg').textContent=m;$('#testCount').textContent=`${tested.size} of ${K.length-1} keys tested`}
+addEventListener('keydown',e=>{
+ if(!testOn||tab!=='remap')return;
+ e.preventDefault();e.stopImmediatePropagation();
+ const k=byCode.get(e.code);if(!k){testShow(`That key (${e.key}) isn't on the F108 Pro layout, or Windows handles it itself.`);return}
+ tested.add(k.i);const el=keyEl(k.i);el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');
+ testShow(`Last key: ${k.n}`+(e.repeat?' (held down)':''));
+},true);
+
+/* ---------- remaps that would leave a key impossible to type ---------- */
+function lostKeys(){
+ const made=new Set();
+ for(const k of K){if(k.i===96)continue;const t=S.remap.normal[k.i];if(!t)made.add(k.h);else if(t.t==='key')made.add(t.h);else if(t.t==='combo'&&!t.m)made.add(t.h)}
+ return K.filter(k=>k.i!==96&&S.remap.normal[k.i]&&!made.has(k.h)).map(k=>k.n);
+}
+
+/* ---------- picture from text ---------- */
+function textPicture(){
+ const txt=$('#tpText').value.trim()||'F108 Pro',c=document.createElement('canvas');c.width=240;c.height=135;const x=c.getContext('2d');
+ x.fillStyle=$('#tpBg').value;x.fillRect(0,0,240,135);x.fillStyle=$('#tpInk').value;x.textAlign='center';x.textBaseline='middle';
+ const lines=txt.split(/\n/).slice(0,3);let size={s:28,m:40,l:56}[$('#tpSize').dataset.v||'m'];
+ const fits=()=>{x.font=`700 ${size}px "Segoe UI",sans-serif`;return lines.every(l=>x.measureText(l).width<=224)&&size*1.15*lines.length<=128};
+ while(size>10&&!fits())size--;
+ lines.forEach((l,i)=>x.fillText(l,120,67.5+(i-(lines.length-1)/2)*size*1.15));
+ return createImageBitmap(c);
+}
+
+$('#swapBtn').onclick=()=>swapOn?swapStop():swapStart();
+$('#testBtn').onclick=()=>testOn?testStop():testStart();
+$('#tpSize').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#tpSize').dataset.v=b.dataset.v;$$('#tpSize button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+$('#tpMake').onclick=async()=>{clearTimeout(animT);all.forEach(f=>f.bmp.close&&f.bmp.close());all=[{bmp:await textPicture(),ms:100}];totalFrames=1;playing=true;rebuild();toast('Picture ready. Check the preview, then send it.')};
+(async()=>{try{const r=await api('/api/autostart');$('#signin').checked=!!r.on}catch(e){}})();
+$('#signin').onchange=async e=>{try{await api('/api/autostart',{On:e.target.checked});toast(e.target.checked?'The clock will be set each time you sign in to Windows':'Sign-in clock sync turned off')}catch(err){e.target.checked=!e.target.checked;toast("Couldn't change that setting")}};
+
+/* ---------- find a setting (Ctrl+K) ---------- */
+const FIND=[
+ ['Lighting effect','effect mode animation breathing rainbow wave','light','#modes'],
+ ['Lighting colour','color colour rgb hue','light','#lightSw'],
+ ['Exact lighting colour (RGB or hex)','rgb hex exact value picker','light','#lightPk',()=>$('#p-light details.exact').open=true],
+ ['Lighting brightness','brightness dim bright light off','light','#br'],
+ ['Effect speed','speed fast slow','light','#sp'],
+ ['Undo a lighting change','undo back mistake','light','#modes'],
+ ['Paint single keys','paint brush per-key colour key color','paint','#paintSw'],
+ ['Eraser','erase remove colour','paint','#tool'],
+ ['Pick up a key\'s colour','eyedropper pick sample','paint','#tool'],
+ ['Colour every key','fill all whole keyboard','paint','#fill'],
+ ['Clear all painted keys','clear reset paint','paint','#clear'],
+ ['Ready-made looks','presets gaming wasd rainbow ocean sunset','paint','#presets'],
+ ['Painted keys brightness','brightness paint','paint','#kbr'],
+ ['Change what a key does','remap rebind key assign shortcut media mouse','remap','#editor'],
+ ['Fn layer','fn function layer hold','remap','#layer'],
+ ['Popular key changes','caps lock ctrl esc preset copy paste','remap','#rPresets'],
+ ['Swap two keys','swap exchange switch keys','remap','#swapBtn'],
+ ['Test my keys','test tester check broken key works','remap','#testBtn'],
+ ['Reset keys on a layer','reset remap undo default keys layer','remap','#resetLayer'],
+ ['Screen picture or GIF','screen lcd picture image gif photo upload','screen','#drop'],
+ ['Picture from text','text name words screen','screen','#tpText',()=>$('#tpText').closest('details').open=true],
+ ['Send picture to screen','send upload screen','screen','#sendImg'],
+ ['Frames and screen memory','frames gif count memory 141','screen','#memTxt'],
+ ['Time sync (clock)','time clock sync date hour','screen','#clock'],
+ ['Set the clock at Windows sign-in','startup login sign in boot clock','screen','#signin'],
+ ['Save a setup','profile save preset','profiles','#pName'],
+ ['Back up or import settings','export import backup file move pc','profiles','#pExport'],
+ ['Theme (light or dark)','theme dark light black contrast appearance','look','#themes'],
+ ['Accent colour','accent colour color highlight','look','#accents'],
+ ['Text size','text size bigger font large zoom','look','#tsize'],
+ ['Reduce animations','motion animation','look','#motion'],
+ ['Reset keyboard to defaults','reset factory default fix broken repair','help','#resetKb'],
+ ['Which keyboards work','supported models aula keyboard other via','help','#help h3'],
+ ['Troubleshooting','help problem not connected trouble','help','#help ul'],
+ ['Activity log','log history what was sent','help','#log']];
+let findSel=0,findHits=[];
+function findOpen(){$('#find').hidden=false;$('#scrim3').hidden=false;$('#findIn').value='';findRender();$('#findIn').focus()}
+function findClose(){$('#find').hidden=true;$('#scrim3').hidden=true}
+function findRender(){
+ const q=$('#findIn').value.trim().toLowerCase(),words=q.split(/\s+/).filter(Boolean);
+ findHits=FIND.filter(f=>words.every(w=>(f[0]+' '+f[1]).toLowerCase().includes(w))).slice(0,8);findSel=0;
+ const where={light:'Lighting',paint:'Paint keys',remap:'Remap keys',screen:'Screen & clock',profiles:'Saved setups',look:'Appearance',help:'Help'};
+ $('#findList').innerHTML=findHits.length?findHits.map((f,i)=>`<li role="option" id="fo${i}" aria-selected="${i===0}" data-i="${i}"><b>${f[0]}</b><span>${where[f[2]]}</span></li>`).join(''):'<li class="none">Nothing found. Try another word, like "clock" or "swap".</li>';
+ $('#findIn').setAttribute('aria-activedescendant',findHits.length?'fo0':'');
+}
+function findGo(f){
+ findClose();if(lookOpen())closeLook();if(helpOpen())closeHelp();
+ if(f[2]==='look')openLook();else if(f[2]==='help')openHelp();else showTab(f[2]);
+ f[4]&&f[4]();
+ setTimeout(()=>{const el=document.querySelector(f[3]);if(!el)return;el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');
+  const fo=el.matches('input,button,select,textarea')?el:el.querySelector('input,button,select,textarea');if(fo)fo.focus({preventScroll:true})},60);
+}
+$('#findIn').oninput=findRender;
+$('#findIn').onkeydown=e=>{
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!findHits.length)return;findSel=(findSel+(e.key==='ArrowDown'?1:-1)+findHits.length)%findHits.length;
+  $$('#findList li').forEach((li,i)=>li.setAttribute('aria-selected',i===findSel));$('#findIn').setAttribute('aria-activedescendant','fo'+findSel);$('#fo'+findSel).scrollIntoView({block:'nearest'})}
+ else if(e.key==='Enter'&&findHits[findSel]){e.preventDefault();findGo(findHits[findSel])}
+ else if(e.key==='Escape'){e.preventDefault();findClose()}
+};
+$('#findList').onclick=e=>{const li=e.target.closest('li[data-i]');if(li)findGo(findHits[+li.dataset.i])};
+$('#openFind').onclick=findOpen;$('#scrim3').onclick=findClose;
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!(tab==='remap'&&(testOn||(selKey!==null&&kind==='combo')))){e.preventDefault();$('#find').hidden?findOpen():findClose()}},true);
+if(!S.welcomed){setTimeout(()=>toast('Tip: press Ctrl+K to find any setting by name','Got it',()=>{S.welcomed=true;save()}),1200);S.welcomed=true;save()}
 
 /* ---------- start ---------- */
 applyLook();renderRecent();renderProfiles();syncLight();syncPaint();syncEditor();idle();info();syncPlayer();clockInfo();showTab(TABS.includes(S.tab)?S.tab:'light');

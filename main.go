@@ -35,11 +35,10 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"syscall"
 	"time"
-	"unsafe"
 
 	"f108studio/aula"
+	"f108studio/winutil"
 )
 
 //go:embed ui.html
@@ -54,12 +53,28 @@ const (
 	maxJSON       = 64 << 10
 	minGap        = 100 * time.Millisecond // breathing room between keyboard transactions
 	appID         = "F108 Studio"
+	version       = "1.1.0"
+	runKey        = `Software\Microsoft\Windows\CurrentVersion\Run`
+	maxWaiting    = 4  // writes that may queue at once; more get "busy"
+	burst         = 20 // writes allowed back to back...
+	refillPerSec  = 3  // ...then this many per second, to spare the keyboard's memory
+	repoURL       = "https://github.com/utotoy/F108-pro-software"
 )
+
+// openTargets are the only web pages the app will open, in the default browser.
+var openTargets = map[string]string{
+	"via":    "https://usevia.app/",
+	"issues": repoURL + "/issues/new",
+	"repo":   repoURL,
+}
 
 type app struct {
 	mu       sync.Mutex
 	dev      *aula.Device
 	lastOp   time.Time
+	tokens   float64
+	waiting  atomic.Int32
+	verified bool
 	token    string
 	origin   string
 	host     string
@@ -72,14 +87,31 @@ type app struct {
 
 // with runs fn against an open keyboard, opening it if needed.
 // Any device error closes the handle so the next call reopens cleanly.
+// errBusy caps how many writes may wait at once, so a flood of requests
+// can't pile up in memory. The app window sends one at a time.
+var errBusy = errors.New("busy: the keyboard is still working on earlier changes")
+
+func (a *app) enter() bool {
+	if a.waiting.Add(1) > maxWaiting {
+		a.waiting.Add(-1)
+		return false
+	}
+	return true
+}
+
 func (a *app) with(fn func(d *aula.Device) error) error {
+	if !a.enter() {
+		return errBusy
+	}
+	defer a.waiting.Add(-1)
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if wait := minGap - time.Since(a.lastOp); wait > 0 {
-		time.Sleep(wait)
-	}
+	a.pace()
 	defer func() { a.lastOp = time.Now() }()
 	if a.dev == nil {
+		if err := identify(); err != nil {
+			return err
+		}
 		d, err := aula.Open()
 		if err != nil {
 			return errors.New("the keyboard wasn't found. Check the USB cable")
@@ -90,6 +122,61 @@ func (a *app) with(fn func(d *aula.Device) error) error {
 		a.dev.Close()
 		a.dev = nil
 		return err
+	}
+	return nil
+}
+
+// withWireless runs one experimental wireless write, under the same lock and
+// write budget as wired writes.
+func (a *app) withWireless(fn func() error) error {
+	if !a.enter() {
+		return errBusy
+	}
+	defer a.waiting.Add(-1)
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.pace()
+	defer func() { a.lastOp = time.Now() }()
+	return fn()
+}
+
+// pace is the write budget: short bursts are fine, endless rapid writes are
+// slowed down to spare the keyboard's memory. Call with a.mu held.
+func (a *app) pace() {
+	a.tokens = min(burst, a.tokens+time.Since(a.lastOp).Seconds()*refillPerSec)
+	if a.tokens < 1 {
+		time.Sleep(time.Duration((1 - a.tokens) / refillPerSec * float64(time.Second)))
+		a.tokens = 1
+	}
+	if wait := minGap - time.Since(a.lastOp); wait > 0 {
+		time.Sleep(wait)
+	}
+	a.tokens--
+}
+
+// identify refuses to talk to anything that doesn't look exactly like the
+// F108 Pro firmware this app was built for: right IDs, right interfaces,
+// right report sizes. A different board or firmware gets nothing.
+func identify() error {
+	var cfg, lcd bool
+	for _, f := range aula.Scan() {
+		if f.VID != 0x0C45 || f.PID != 0x800A {
+			continue
+		}
+		if f.UsagePage == 0xFF13 {
+			if f.FeatLen != 0 && f.FeatLen != 65 {
+				return errors.New("refused: this keyboard's firmware doesn't match the F108 Pro this app knows")
+			}
+			cfg = true
+		}
+		if f.UsagePage == 0xFF68 && f.OutLen != 0 && f.OutLen != 4097 {
+			return errors.New("refused: this keyboard's screen interface doesn't match the F108 Pro this app knows")
+		}
+		lcd = lcd || f.UsagePage == 0xFF68
+	}
+	_ = lcd
+	if !cfg {
+		return errors.New("the keyboard wasn't found. Check the USB cable")
 	}
 	return nil
 }
@@ -140,6 +227,9 @@ func reply(w http.ResponseWriter, v any, err error) {
 
 // decode reads strict JSON: size-limited, no unknown fields, one value only.
 func decode(w http.ResponseWriter, r *http.Request, v any) error {
+	if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+		return errors.New("that request wasn't understood")
+	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSON))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {
@@ -240,7 +330,7 @@ func (a *app) routes() http.Handler {
 	})
 
 	api("GET /api/status", false, func(w http.ResponseWriter, r *http.Request) {
-		present := aula.Present()
+		found, _, present, screen := detect(false)
 		if !present && a.mu.TryLock() {
 			if a.dev != nil {
 				a.dev.Close()
@@ -248,7 +338,34 @@ func (a *app) routes() http.Handler {
 			}
 			a.mu.Unlock()
 		}
-		reply(w, map[string]any{"connected": present, "screen": present && aula.ScreenPresent()}, nil)
+		reply(w, map[string]any{"connected": present, "screen": present && screen, "found": found,
+			"wireless": !present && aula.WirelessPresent()}, nil)
+	})
+
+	// Every keyboard plugged in, for "Don't see your keyboard?". Read-only.
+	api("GET /api/devices", false, func(w http.ResponseWriter, r *http.Request) {
+		found, others, _, _ := detect(true)
+		reply(w, map[string]any{"aula": found, "others": others}, nil)
+	})
+
+	// Opens one of a fixed list of pages in the default browser. Never an arbitrary URL.
+	api("POST /api/open", false, func(w http.ResponseWriter, r *http.Request) {
+		var body struct{ Target string }
+		if err := decode(w, r, &body); err != nil {
+			reply(w, nil, err)
+			return
+		}
+		u, ok := openTargets[body.Target]
+		if !ok {
+			reply(w, nil, errRefused)
+			return
+		}
+		cmd := exec.Command("rundll32", "url.dll,FileProtocolHandler", u)
+		err := cmd.Start()
+		if err == nil {
+			go cmd.Wait() // release the process handle when it exits
+		}
+		reply(w, nil, err)
 	})
 
 	// The page's goodbye beacon cannot send headers, so this one route takes the token in the URL.
@@ -269,6 +386,21 @@ func (a *app) routes() http.Handler {
 			return
 		}
 		reply(w, nil, a.with(func(d *aula.Device) error { return d.SetLighting(cfg) }))
+	})
+
+	// Experimental: lighting over the F108 Pro's 2.4 GHz receiver. Same checks as wired.
+	api("POST /api/wireless/lighting", false, func(w http.ResponseWriter, r *http.Request) {
+		var in lightingIn
+		if err := decode(w, r, &in); err != nil {
+			reply(w, nil, err)
+			return
+		}
+		cfg, err := in.config()
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		reply(w, nil, a.withWireless(func() error { return aula.SetLightingWireless(cfg) }))
 	})
 
 	api("POST /api/perkey", false, func(w http.ResponseWriter, r *http.Request) {
@@ -351,6 +483,14 @@ func (a *app) routes() http.Handler {
 	})
 
 	api("POST /api/lcd", false, func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Content-Type") != "application/octet-stream" {
+			reply(w, nil, errors.New("that request wasn't understood"))
+			return
+		}
+		if _, _, present, screen := detect(false); !present || !screen {
+			reply(w, nil, errors.New("the keyboard's screen wasn't found. Check the USB cable, then try again"))
+			return
+		}
 		limit := (headerBytes + maxFrames*frameBytes + pageBytes - 1) / pageBytes * pageBytes
 		buf, err := io.ReadAll(http.MaxBytesReader(w, r.Body, int64(limit)))
 		if err != nil {
@@ -366,6 +506,29 @@ func (a *app) routes() http.Handler {
 		reply(w, nil, a.with(func(d *aula.Device) error {
 			return d.UploadLCDImage(buf, 1, func(s, t int) { a.sent.Store(int64(s)) })
 		}))
+	})
+
+	// Set the keyboard clock each time you sign in to Windows (runs this exe with --sync-clock).
+	api("GET /api/autostart", false, func(w http.ResponseWriter, r *http.Request) {
+		_, on := winutil.GetString(runKey, appID)
+		reply(w, map[string]bool{"on": on}, nil)
+	})
+	api("POST /api/autostart", false, func(w http.ResponseWriter, r *http.Request) {
+		var body struct{ On bool }
+		if err := decode(w, r, &body); err != nil {
+			reply(w, nil, err)
+			return
+		}
+		if !body.On {
+			reply(w, nil, winutil.DeleteValue(runKey, appID))
+			return
+		}
+		exe, err := os.Executable()
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		reply(w, nil, winutil.SetString(runKey, appID, `"`+exe+`" --sync-clock`))
 	})
 
 	api("GET /api/progress", false, func(w http.ResponseWriter, r *http.Request) {
@@ -431,9 +594,10 @@ func openWindow(url string) *exec.Cmd {
 		alert("F108 Studio needs Microsoft Edge, which comes with Windows. Please reinstall or update Microsoft Edge and try again.")
 		return nil
 	}
+	x, y, ww, wh := windowRect()
 	cmd := exec.Command(b, "--app="+url,
 		"--user-data-dir="+filepath.Join(dataDir(), "window"),
-		"--window-size=1280,860", "--no-first-run", "--no-default-browser-check",
+		fmt.Sprintf("--window-size=%d,%d", ww, wh), fmt.Sprintf("--window-position=%d,%d", x, y), "--no-first-run", "--no-default-browser-check",
 		"--disable-sync", "--disable-extensions", "--disable-background-networking",
 		"--disable-component-update", "--disable-default-apps", "--disable-features=Translate,msEdgeSidebarV2,msShowHubAppsAndDiscover")
 	if cmd.Start() != nil {
@@ -443,12 +607,22 @@ func openWindow(url string) *exec.Cmd {
 	return cmd
 }
 
-func alert(msg string) {
-	user32 := syscall.NewLazyDLL("user32.dll")
-	t, _ := syscall.UTF16PtrFromString(appID)
-	m, _ := syscall.UTF16PtrFromString(msg)
-	user32.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(m)), uintptr(unsafe.Pointer(t)), 0x40)
+// windowRect picks a window that fits the usable screen area (taskbar excluded):
+// most of a small laptop screen, a comfortable size on a big monitor, centred.
+func windowRect() (x, y, w, h int) {
+	sx, sy, sw, sh, ok := winutil.WorkArea()
+	if !ok || sw < 200 || sh < 200 {
+		return 80, 60, 1280, 820
+	}
+	fit := func(avail, want, lo int) int {
+		v := min(avail*88/100, want)
+		return min(max(v, lo), avail)
+	}
+	w, h = fit(sw, 1440, 760), fit(sh, 900, 560)
+	return sx + (sw-w)/2, sy + (sh-h)/2, w, h
 }
+
+func alert(msg string) { winutil.Box(appID, msg, winutil.IconInfo) }
 
 // existing checks whether a real F108 Studio already serves on the port.
 func existing(port int, token string) bool {
@@ -465,7 +639,29 @@ func existing(port int, token string) bool {
 	return res.StatusCode == 200 && json.NewDecoder(io.LimitReader(res.Body, 1024)).Decode(&v) == nil && v["app"] == appID
 }
 
+// syncClockOnly runs at Windows sign-in: wait for the keyboard, set its
+// clock, and exit. No window, no server, nothing else is sent.
+func syncClockOnly() {
+	for i := 0; i < 45; i++ {
+		if identify() == nil {
+			if d, err := aula.Open(); err == nil {
+				d.SyncClock(time.Now())
+				d.Close()
+			}
+			return
+		}
+		time.Sleep(2 * time.Second)
+	}
+}
+
 func main() {
+	winutil.HardenDLLSearch()
+	for _, arg := range os.Args[1:] {
+		if arg == "--sync-clock" {
+			syncClockOnly()
+			return
+		}
+	}
 	sessionFile := filepath.Join(dataDir(), "session")
 
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", preferredPort))
@@ -518,21 +714,21 @@ func main() {
 		close(exited)
 	}()
 
-	// Quit when the window closes. The window process is the main signal;
-	// the page also says goodbye on close, and long silence is the fallback.
-	started := time.Now()
+	// Quit only when the window is really gone: its process has ended and the
+	// page has gone quiet. A minimised or paused window never stops the engine,
+	// so the app never needs reopening. (If Edge handed the window to another
+	// process, wait for a long silence instead.)
+	opened := time.Now()
 	for range time.Tick(time.Second) {
-		now := time.Now().UnixMilli()
-		ping, bye := a.lastPing.Load(), a.bye.Load()
-		windowGone := false
+		quiet := time.Now().UnixMilli() - a.lastPing.Load()
+		ended := false
 		select {
 		case <-exited:
-			windowGone = now-ping > 5000 // a handoff to an existing window returns at once
+			ended = true
 		default:
 		}
-		saidBye := bye > 0 && bye >= ping-1500 && now-bye > 3000
-		silent := time.Since(started) > time.Minute && now-ping > 3*60*1000
-		if windowGone || saidBye || silent {
+		handedOff := ended && time.Since(opened) < 10*time.Second
+		if ended && ((!handedOff && quiet > 5000) || (handedOff && quiet > 10*60*1000) || (a.bye.Load() > a.lastPing.Load()-1500 && quiet > 3000)) {
 			a.mu.Lock() // never quit halfway through a keyboard write or screen upload
 			if a.dev != nil {
 				a.dev.Close()

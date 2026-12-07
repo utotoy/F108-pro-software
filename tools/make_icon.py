@@ -1,8 +1,9 @@
 # F108 Studio, by czy. Vibe coded with Claude (AI).
 """Draw the F108 Studio icon and embed it in a Windows resource object.
 
-Writes ../rsrc_windows_amd64.syso, which `go build` links into the .exe
-automatically so File Explorer and the taskbar show the app's icon.
+Writes rsrc_windows_amd64.syso (the app: icon only) and
+installer/rsrc_windows_amd64.syso (Setup: icon plus a manifest saying it runs
+without admin rights and is DPI aware). `go build` links them in automatically.
 Also writes ../docs/icon.png as a preview.
 
 Needs Pillow:  pip install pillow
@@ -35,13 +36,36 @@ def draw(size):
     return im.resize((size, size), Image.LANCZOS)
 
 
-def resource_object(images):
-    """Build a COFF object holding RT_ICON entries and one RT_GROUP_ICON."""
+MANIFEST = b"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <assemblyIdentity type="win32" name="czy.F108Studio.Setup" version="1.1.0.0" processorArchitecture="amd64"/>
+  <description>F108 Studio Setup</description>
+  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3"><security><requestedPrivileges>
+    <requestedExecutionLevel level="asInvoker" uiAccess="false"/>
+  </requestedPrivileges></security></trustInfo>
+  <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1"><application>
+    <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"/>
+  </application></compatibility>
+  <application xmlns="urn:schemas-microsoft-com:asm.v3"><windowsSettings>
+    <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>
+    <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2</dpiAwareness>
+  </windowsSettings></application>
+  <dependency><dependentAssembly>
+    <assemblyIdentity type="win32" name="Microsoft.Windows.Common-Controls" version="6.0.0.0" processorArchitecture="*" publicKeyToken="6595b64144ccf1df" language="*"/>
+  </dependentAssembly></dependency>
+</assembly>
+"""
+
+
+def resource_object(images, manifest=None):
+    """Build a COFF object holding RT_ICON entries, one RT_GROUP_ICON and an optional RT_MANIFEST."""
     group = struct.pack("<HHH", 0, 1, len(images))
     for i, (size, data) in enumerate(images):
         group += struct.pack("<BBBBHHIH", size % 256, size % 256, 0, 0, 1, 32, len(data), i + 1)
 
     types = {3: [(i + 1, data) for i, (_, data) in enumerate(images)], 14: [(1, group)]}
+    if manifest:
+        types[24] = [(1, manifest)]
     order = sorted(types)
 
     def directory(entries):
@@ -110,7 +134,10 @@ def main():
     draw(256).save(os.path.join(ROOT, "docs", "icon.png"))
     with open(os.path.join(ROOT, "rsrc_windows_amd64.syso"), "wb") as f:
         f.write(resource_object(images))
-    print("Wrote rsrc_windows_amd64.syso and docs/icon.png")
+    os.makedirs(os.path.join(ROOT, "installer"), exist_ok=True)
+    with open(os.path.join(ROOT, "installer", "rsrc_windows_amd64.syso"), "wb") as f:
+        f.write(resource_object(images, MANIFEST))
+    print("Wrote rsrc_windows_amd64.syso, installer/rsrc_windows_amd64.syso and docs/icon.png")
 
 
 if __name__ == "__main__":
